@@ -1,24 +1,27 @@
 import { randomUUID } from 'node:crypto';
 
+export interface Account {
+  id: string;
+  balancePaise: number;
+}
+
 /** In-memory account storage. Replace this class to add durable storage. */
 export class AccountRepository {
-  constructor() {
-    this.accounts = new Map();
-  }
+  private readonly accounts = new Map<string, Account>();
 
-  create() {
-    const account = { id: randomUUID(), balancePaise: 0 };
+  create(): Account {
+    const account: Account = { id: randomUUID(), balancePaise: 0 };
     this.accounts.set(account.id, account);
     return { ...account };
   }
 
-  findById(id) {
+  findById(id: string): Account | null {
     const account = this.accounts.get(id);
     return account ? { ...account } : null;
   }
 
   /** Internal mutable lookup for atomic service operations. */
-  getForUpdate(id) {
+  getForUpdate(id: string): Account | null {
     return this.accounts.get(id) ?? null;
   }
 }

@@ -1,0 +1,120 @@
+{
+  "info": {
+    "name": "Wallet API",
+    "description": "End-to-end requests for the in-memory wallet API. Run requests in order; account IDs are saved as collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Wallet API flow",
+      "item": [
+        {
+          "name": "1. Create sender account",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('account created', function () { pm.response.to.have.status(201); });",
+                "pm.collectionVariables.set('senderAccountId', pm.response.json().id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/accounts"
+          }
+        },
+        {
+          "name": "2. Create recipient account",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('account created', function () { pm.response.to.have.status(201); });",
+                "pm.collectionVariables.set('recipientAccountId', pm.response.json().id);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/accounts"
+          }
+        },
+        {
+          "name": "3. Deposit 5000 paise into sender",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountPaise\": 5000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/accounts/{{senderAccountId}}/deposits"
+          }
+        },
+        {
+          "name": "4. Transfer 1250 paise to recipient",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": \"{{senderAccountId}}\",\n  \"toAccountId\": \"{{recipientAccountId}}\",\n  \"amountPaise\": 1250\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/transfers"
+          }
+        },
+        {
+          "name": "5. Read sender balance (expected 3750)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/accounts/{{senderAccountId}}"
+          }
+        },
+        {
+          "name": "6. Read recipient balance (expected 1250)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/accounts/{{recipientAccountId}}"
+          }
+        },
+        {
+          "name": "7. Verify insufficient funds (expected 409)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('transfer refused with 409', function () { pm.response.to.have.status(409); });",
+                "pm.test('insufficient funds error returned', function () { pm.expect(pm.response.json().error).to.eql('Insufficient funds'); });"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": \"{{senderAccountId}}\",\n  \"toAccountId\": \"{{recipientAccountId}}\",\n  \"amountPaise\": 4000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/transfers"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "senderAccountId", "value": "" },
+    { "key": "recipientAccountId", "value": "" }
+  ]
+}
